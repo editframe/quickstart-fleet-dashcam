@@ -1,0 +1,199 @@
+{
+  "steps": {
+    "probe": { "type": "probe" },
+    "frames": { "type": "sample_frames", "needs": ["probe"], "with": { "every_ms": 250 } },
+    "events": {
+      "type": "llm",
+      "needs": ["probe", "frames"],
+      "with": {
+        "provider": "google",
+        "model": "gemini-4-carbon",
+        "attach_video": true,
+        "max_frames": 32,
+        "max_input_tokens": 300000,
+        "include": ["probe"],
+        "instructions": "You review dashcam recordings for a commercial fleet's safety team, as the event review queue of a video telematics product does. The vehicle carrying the camera is the fleet vehicle; its driver is the one coached. The camera may be a windshield dashcam or a camera inside the cab. There is no telemetry: speed, distance and braking force are unknown unless the footage shows them. Watch the whole video. The sampled frames carry their t_ms; use them to time events to within half a second.\n\nReport only events a fleet safety manager must review:\n- safety.near_miss: the fleet vehicle and another road user nearly collided: one of them braked or steered hard to avoid contact, or the gap closed to about a car length or less at speed.\n- safety.cut_in: another vehicle moved into the fleet vehicle's lane ahead of it and left a short gap, roughly within two seconds of travel (at highway speed, about four car lengths or less) when it crossed the lane line. A merge that leaves a long gap is not an event.\n- safety.following_distance: the fleet vehicle stayed clearly closer than two seconds behind the vehicle ahead for several seconds while moving. Stopped or crawling traffic is not an event.\n- safety.hard_braking: the fleet vehicle braked abruptly: the view pitches down, the scene decelerates sharply or the vehicle ahead looms quickly. Report it only when unmistakable.\n- safety.vulnerable_road_user: a pedestrian, cyclist or motorcyclist was in the fleet vehicle's path, crossed in front of it, or passed or rode within about a metre of it, including a motorcycle or bicycle filtering between the fleet vehicle and a barrier, kerb or another vehicle.\n- safety.lane_departure: the fleet vehicle drifted across a lane line or onto the shoulder without completing a deliberate lane change.\n- safety.intersection: the fleet vehicle entered an intersection on red, rolled through a stop sign, or conflicted with crossing or turning traffic.\n- safety.distraction: in-cab footage shows the driver using a phone, looking away from the road for more than about two seconds, or similar.\n- safety.other: another clearly unsafe situation, such as debris in the lane or a wrong-way vehicle.\n\nNot events: cars, vans, buses and trucks overtaking or passing in other lanes, however large or close, while they stay in their lane; lane changes and merges, by anyone, that leave an ample gap; steady following at a normal distance; stopping or waiting in a queue or at a light; normal turns; road works, signs and scenery. When nothing qualifies, return an empty events list: that is the expected answer for most recordings, and an uneventful recording is discarded. Never add an event to fill the list. Report each real event once, and at most four.\n\nFor each event:\n- kind: one of the kinds above.\n- label: a short title of at most 40 characters in sentence case.\n- severity: high for a collision, near miss or hard evasive action; medium when paths converged and the safety margin was lost without evasive action, such as a short-gap cut-in, close following, a lane departure, or a vulnerable road user entering the fleet vehicle's path; low when a road user passed close without converging on the fleet vehicle's path and nobody had to react, or for another minor loss of margin worth a coaching conversation.\n- start_ms and end_ms: the event itself, from the frame where the situation begins (for a cut-in, when the other vehicle's wheels cross the lane line) to the frame where it is resolved (a safe gap is restored or the hazard has passed).\n- clip_start_ms and duration_ms: a coaching clip of 10000 to 20000 ms that starts about 4000 ms before start_ms (0 when the event starts earlier than that) and ends about 3000 ms after end_ms, within the video: clip_start_ms + duration_ms must not exceed the input duration. When the recording is shorter than 10000 ms, use clip_start_ms 0 and a duration_ms about 3000 ms longer than the recording, and at least 10000: the clip then ends on its last frame held behind a coaching end card.\n- text: the narrative, one or two sentences of at most 240 characters, in the past tense, neutral and factual, describing what is visible from the fleet vehicle. Describe the fleet vehicle's own lane position or lane change only when the lane markings clearly show it. Do not blame, guess intent, or state speeds, distances in metres or time gaps; describe a distance in car lengths only when you can see it. Never read out number plates, and do not name vehicle brands or describe people's appearance.\n- coaching: one or two points of at most 90 characters each, addressed to the fleet vehicle's driver as an action for next time, specific to this event and consistent with the narrative. When the driver handled it well, the first point may say so.\n- subject: the other road user involved, such as \"white van\" or \"cyclist\", or \"\" when there is none.\n- visible_speed: a speed shown in the footage by a speedometer or an on-screen overlay, exactly as shown (such as \"62 km/h\"), or \"\" when none is visible. Never estimate a speed.\n- confidence: from 0 to 1, how sure you are that the event happened as described.\n- name: a lowercase slug such as event-1-cut-in.\n\nsummary: one or two sentences on the recording (road, light, traffic) and why it has or has no events.",
+        "output": {
+          "mode": "json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "summary": { "type": "string" },
+              "events": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "safety.near_miss",
+                        "safety.cut_in",
+                        "safety.following_distance",
+                        "safety.hard_braking",
+                        "safety.vulnerable_road_user",
+                        "safety.lane_departure",
+                        "safety.intersection",
+                        "safety.distraction",
+                        "safety.other"
+                      ]
+                    },
+                    "label": { "type": "string" },
+                    "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+                    "start_ms": { "type": "integer", "minimum": 0 },
+                    "end_ms": { "type": "integer", "minimum": 0 },
+                    "clip_start_ms": { "type": "integer", "minimum": 0 },
+                    "duration_ms": { "type": "integer", "minimum": 10000, "maximum": 20000 },
+                    "text": { "type": "string" },
+                    "coaching": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 2,
+                      "items": { "type": "string" }
+                    },
+                    "subject": { "type": "string" },
+                    "visible_speed": { "type": "string" },
+                    "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+                  },
+                  "required": [
+                    "name",
+                    "kind",
+                    "label",
+                    "severity",
+                    "start_ms",
+                    "end_ms",
+                    "clip_start_ms",
+                    "duration_ms",
+                    "text",
+                    "coaching",
+                    "subject",
+                    "visible_speed",
+                    "confidence"
+                  ]
+                }
+              }
+            },
+            "required": ["summary", "events"]
+          }
+        }
+      }
+    },
+    "has_events": {
+      "type": "filter",
+      "needs": ["events"],
+      "when": { "path": "events.metadata.events", "op": "non_empty" }
+    },
+    "review": {
+      "type": "review",
+      "needs": ["has_events"],
+      "with": {
+        "instructions": "Safety manager: watch each flagged event in the recording and check its label, severity, narrative and coaching points. Approve to render a coaching clip for every listed event; reject when they are false alerts.",
+        "on_expiry": "reject"
+      }
+    },
+    "detect": {
+      "type": "model",
+      "needs": ["frames", "review"],
+      "with": {
+        "provider": "huggingface",
+        "model": "onnx-community/dfine_l_obj365-ONNX",
+        "task": "object-detection",
+        "revision": "32323e9a0c74b22803a2ad5b315a8fed61801e6a",
+        "min_confidence": 0.45
+      }
+    },
+    "track": {
+      "type": "track",
+      "needs": ["detect"],
+      "with": {
+        "kinds": ["object"],
+        "iou_threshold": 0.25,
+        "max_gap_ms": 750,
+        "min_duration_ms": 1000,
+        "min_confidence": 0.45,
+        "high_confidence": 0.6
+      }
+    },
+    "overlay": {
+      "type": "llm",
+      "needs": ["events", "frames", "track"],
+      "with": {
+        "provider": "google",
+        "model": "gemini-4-carbon",
+        "max_frames": 40,
+        "max_input_tokens": 300000,
+        "include": ["events.metadata.events", "track.annotations"],
+        "instructions": "You prepare a fleet safety team's coaching clips. Each event in events.metadata.events gets a clip of the recording from clip_start_ms to clip_start_ms + duration_ms, and its subject is the road user involved in the event from start_ms to end_ms. The sampled frames carry their t_ms.\n\n1. For each event, by its name, pick the object.track annotations from track.annotations that follow its subject during the event. Compare the subject with each track's label and with where its keyframe boxes lie on the frames at the same t_ms; boxes are x, y, w and h as fractions of the frame width and height from the top left. List their track_id values in subject_track_ids, the track that covers most of the event first. Never list a track that follows another object, such as a vehicle in another lane, a sign or a light. Leave the list empty when the event has no subject or no track follows it.\n\n2. List every number plate whose characters can be read and every identifiable face of another road user (pedestrians, cyclists, other drivers and passengers) that appears on the frames within any clip, so they can be blurred. Do not list the fleet vehicle's own driver. Give each plate or face one entry with an id, its kind (privacy.plate or privacy.face), start_ms and end_ms, and a box on every frame within the clips where any part of it is visible, with the frame's t_ms: include the frames where it enters or leaves the picture, is cut off by the frame edge or is not yet sharp enough to read. start_ms is the t_ms of the last frame before the first one that shows it (0 when the first frame shows it), and end_ms the t_ms of the first frame after the last one that shows it (the input duration when it is still visible at the end), so the blur covers it from the moment it appears. A box is [ymin, xmin, ymax, xmax] in thousandths of the frame height and width, tight around the plate or face. Return an empty list when nothing needs blurring.",
+        "output": {
+          "mode": "json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "subject_track_ids": {
+                      "type": "array",
+                      "maxItems": 6,
+                      "items": { "type": "integer", "minimum": 1 }
+                    }
+                  },
+                  "required": ["name", "subject_track_ids"]
+                }
+              },
+              "redactions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "kind": { "type": "string", "enum": ["privacy.plate", "privacy.face"] },
+                    "start_ms": { "type": "integer", "minimum": 0 },
+                    "end_ms": { "type": "integer", "minimum": 0 },
+                    "boxes": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "t_ms": { "type": "integer", "minimum": 0 },
+                          "box_2d": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": { "type": "integer", "minimum": 0, "maximum": 1000 }
+                          }
+                        },
+                        "required": ["t_ms", "box_2d"]
+                      }
+                    }
+                  },
+                  "required": ["id", "kind", "start_ms", "end_ms", "boxes"]
+                }
+              }
+            },
+            "required": ["events", "redactions"]
+          }
+        }
+      }
+    },
+    "clips": {
+      "type": "render",
+      "needs": ["overlay"],
+      "with": {
+        "template_id": "template:coaching-clip",
+        "for_each": "events.metadata.events",
+        "include": ["events", "overlay", "track"],
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    "publish": { "type": "publish", "needs": ["clips"] }
+  }
+}

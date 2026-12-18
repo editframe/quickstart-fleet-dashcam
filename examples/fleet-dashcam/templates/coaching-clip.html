@@ -1,0 +1,377 @@
+<script>
+  // Writes one coaching clip from RENDER_DATA: the item is a safety event the
+  // events step found, in source time, with the clip window around it. The
+  // overlay step names the tracks that follow the event's subject and the
+  // number plates and faces to blur.
+  (function () {
+    var data = window.RENDER_DATA || {};
+    var event = data.item || {};
+    var source = data.source || {};
+    var steps = data.steps || {};
+    var W = 1920;
+    var H = 1080;
+    var escape = function (text) {
+      return String(text == null ? "" : text).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    var clamp = function (value, low, high) {
+      return Math.min(high, Math.max(low, value));
+    };
+    var whole = function (value, fallback) {
+      var number = Math.round(Number(value));
+      return isFinite(number) ? number : fallback;
+    };
+    var num = function (value) {
+      return String(Math.round(value * 10000) / 10000);
+    };
+    var clock = function (ms, tenths) {
+      var seconds = Math.max(0, ms) / 1000;
+      var minutes = Math.floor(seconds / 60);
+      var rest = seconds - minutes * 60;
+      var text = tenths ? (Math.floor(rest * 10) / 10).toFixed(1) : String(Math.floor(rest));
+      return minutes + ":" + (rest < 10 ? "0" : "") + text;
+    };
+
+    // The render lasts the item's duration_ms, so the clip keeps that length
+    // and moves to stay inside the recording; a recording shorter than the
+    // clip ends early and its last frame holds until the clip ends.
+    var eventStart = Math.max(0, whole(event.start_ms, 0));
+    var eventEnd = Math.max(eventStart, whole(event.end_ms, eventStart));
+    var duration =
+      whole(event.duration_ms, 0) > 0 ? whole(event.duration_ms, 0) : Math.max(1, eventEnd - eventStart);
+    var total = whole(source.duration_ms, 0) || whole(event.clip_start_ms, 0) + duration;
+    var clipStart = clamp(whole(event.clip_start_ms, eventStart - 4000), 0, Math.max(0, total - duration));
+    var clipEnd = clipStart + duration;
+    var footageEnd = Math.min(clipEnd, total);
+    var markStart = clamp(eventStart, clipStart, footageEnd);
+    var markEnd = clamp(eventEnd, markStart, footageEnd);
+    var pct = function (t) {
+      return clamp(((t - clipStart) / duration) * 100, 0, 100);
+    };
+
+    var severity = ["low", "medium", "high"].indexOf(event.severity) >= 0 ? event.severity : "medium";
+    var accent = { low: "#facc15", medium: "#fb923c", high: "#f43f5e" }[severity];
+    var kinds = {
+      "safety.near_miss": "Near miss",
+      "safety.cut_in": "Cut-in",
+      "safety.following_distance": "Following distance",
+      "safety.hard_braking": "Hard braking",
+      "safety.vulnerable_road_user": "Vulnerable road user",
+      "safety.lane_departure": "Lane departure",
+      "safety.intersection": "Intersection",
+      "safety.distraction": "Distraction",
+      "safety.other": "Other hazard",
+    };
+
+    // Elements that move or appear for part of the clip animate over the
+    // whole clip, like redact_render's boxes: hidden outside [from, to],
+    // moving linearly through boxes ({t, x, y, w, h} as frame fractions).
+    var keyframes = [];
+    var animated = function (boxes, from, to) {
+      var a = Math.max(from, clipStart);
+      var b = Math.min(to, clipEnd);
+      if (b <= a || boxes.length === 0) return null;
+      var at = function (t) {
+        if (t <= boxes[0].t) return boxes[0];
+        var last = boxes[boxes.length - 1];
+        if (t >= last.t) return last;
+        for (var i = 0; i < boxes.length - 1; i++) {
+          var p = boxes[i];
+          var q = boxes[i + 1];
+          if (t >= p.t && t <= q.t) {
+            var f = q.t > p.t ? (t - p.t) / (q.t - p.t) : 0;
+            return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, w: p.w + (q.w - p.w) * f, h: p.h + (q.h - p.h) * f };
+          }
+        }
+        return last;
+      };
+      var place = function (box, visible) {
+        return (
+          "{visibility:" + (visible ? "visible" : "hidden") + ";left:" + num(box.x * 100) + "%;top:" + num(box.y * 100) +
+          "%;width:" + num(box.w * 100) + "%;height:" + num(box.h * 100) + "%}"
+        );
+      };
+      var on = pct(a);
+      var off = pct(b);
+      var stops = ["0%" + place(at(a), false)];
+      if (on > 0.0002) stops.push(num(on - 0.0001) + "%" + place(at(a), false));
+      stops.push(num(on) + "%" + place(at(a), true));
+      boxes.forEach(function (box) {
+        if (box.t > a && box.t < b) stops.push(num(pct(box.t)) + "%" + place(box, true));
+      });
+      stops.push(num(off) + "%" + place(at(b), true));
+      if (off < 99.9998) {
+        stops.push(num(off + 0.0001) + "%" + place(at(b), false));
+        stops.push("100%" + place(at(b), false));
+      }
+      var name = "k" + keyframes.length;
+      keyframes.push("@keyframes " + name + "{" + stops.join("") + "}");
+      return "animation:" + name + " " + duration + "ms linear 0ms 1 normal both";
+    };
+    var padded = function (box, padX, padY, minimum) {
+      var w = Math.max(minimum, box.w * (1 + 2 * padX));
+      var h = Math.max(minimum, box.h * (1 + 2 * padY));
+      var x = clamp(box.x + box.w / 2 - w / 2, 0, 1);
+      var y = clamp(box.y + box.h / 2 - h / 2, 0, 1);
+      return { t: box.t, x: x, y: y, w: Math.min(w, 1 - x), h: Math.min(h, 1 - y) };
+    };
+
+    // The subject's box comes from the tracks the overlay step matched to it,
+    // the first listed winning where several hold a box at the same time.
+    var overlay = (steps.overlay && steps.overlay.metadata) || {};
+    var matched = (Array.isArray(overlay.events) ? overlay.events : []).filter(function (entry) {
+      return entry && entry.name === event.name;
+    })[0] || (Array.isArray(overlay.events) ? overlay.events[data.index] : null) || {};
+    var subjectIds = Array.isArray(matched.subject_track_ids) ? matched.subject_track_ids : [];
+    var tracks = (steps.track && Array.isArray(steps.track.annotations) ? steps.track.annotations : []).filter(function (a) {
+      return a && a.kind === "object.track" && Array.isArray(a.keyframes);
+    });
+    var byTime = {};
+    subjectIds.forEach(function (id) {
+      tracks.forEach(function (annotation) {
+        if (annotation.track_id !== id) return;
+        annotation.keyframes.forEach(function (k) {
+          if (byTime[k.t_ms] === undefined) byTime[k.t_ms] = { t: k.t_ms, x: k.x, y: k.y, w: k.w, h: k.h };
+        });
+      });
+    });
+    var subjectBoxes = Object.keys(byTime)
+      .map(function (t) {
+        return padded(byTime[t], 0.03, 0.03, 0);
+      })
+      .sort(function (a, b) {
+        return a.t - b.t;
+      });
+    var subjectHtml = "";
+    if (subjectBoxes.length > 0) {
+      var from = Math.max(markStart - 1000, subjectBoxes[0].t);
+      var to = Math.min(markEnd + 1000, subjectBoxes[subjectBoxes.length - 1].t + 250);
+      var motion = animated(subjectBoxes, from, to);
+      if (motion) {
+        subjectHtml =
+          '<div class="subject" style="' + motion + '">' +
+          (event.subject ? '<div class="subject-tag">' + escape(event.subject) + "</div>" : "") +
+          "</div>";
+      }
+    }
+
+    // Plates and faces are blurred from the overlay step's start_ms to its
+    // end_ms, and at least one sampling interval beyond the first and last
+    // frames that show them, moving on along their motion so a plate entering
+    // or leaving the frame stays covered; one that is still on screen when
+    // the recording ends stays blurred through the held frame.
+    // Beyond the sampled frames the box spans both the nearest sampled box
+    // and where the motion carries it, so a plate moving faster than linear
+    // between the frame edge and its first sample stays inside the blur.
+    var LEAD_MS = 350;
+    var extend = function (from, to, t) {
+      var f = to.t > from.t ? (t - to.t) / (to.t - from.t) : 0;
+      var x = to.x + (to.x - from.x) * f;
+      var y = to.y + (to.y - from.y) * f;
+      var left = clamp(Math.min(x, to.x), 0, 1);
+      var top = clamp(Math.min(y, to.y), 0, 1);
+      return {
+        t: t,
+        x: left,
+        y: top,
+        w: Math.max(0.005, Math.min(Math.max(x, to.x) + to.w, 1) - left),
+        h: Math.max(0.005, Math.min(Math.max(y, to.y) + to.h, 1) - top),
+      };
+    };
+    var blurred = { plate: 0, face: 0 };
+    var blurHtml = (Array.isArray(overlay.redactions) ? overlay.redactions : [])
+      .map(function (region) {
+        var kind = region && /face/.test(String(region.kind)) ? "face" : "plate";
+        var boxes = (Array.isArray(region && region.boxes) ? region.boxes : [])
+          .filter(function (b) {
+            return b && Array.isArray(b.box_2d) && b.box_2d.length === 4;
+          })
+          .map(function (b) {
+            var ymin = clamp(b.box_2d[0] / 1000, 0, 1);
+            var xmin = clamp(b.box_2d[1] / 1000, 0, 1);
+            var ymax = clamp(b.box_2d[2] / 1000, ymin, 1);
+            var xmax = clamp(b.box_2d[3] / 1000, xmin, 1);
+            return { t: whole(b.t_ms, 0), x: xmin, y: ymin, w: xmax - xmin, h: ymax - ymin };
+          })
+          .sort(function (a, b) {
+            return a.t - b.t;
+          });
+        if (boxes.length === 0) return "";
+        var first = boxes[0];
+        var last = boxes[boxes.length - 1];
+        var from = Math.max(first.t - 1000, Math.min(first.t - LEAD_MS, whole(region.start_ms, first.t)));
+        var until = Math.min(last.t + 1000, Math.max(last.t + LEAD_MS, whole(region.end_ms, last.t)));
+        var held = until >= footageEnd - 100;
+        if (boxes.length > 1) {
+          boxes.unshift(extend(boxes[1], first, from));
+          if (!held) boxes.push(extend(boxes[boxes.length - 2], last, until));
+        }
+        boxes = boxes.map(function (box) {
+          return kind === "plate" ? padded(box, 0.45, 0.6, 0.02) : padded(box, 0.3, 0.3, 0.025);
+        });
+        var motion = animated(boxes, from, held ? clipEnd : until);
+        if (!motion) return "";
+        blurred[kind]++;
+        blurred.from = Math.min(blurred.from === undefined ? Infinity : blurred.from, Math.max(from, clipStart));
+        blurred.until = Math.max(blurred.until || 0, Math.min(until, footageEnd));
+        var side = 0;
+        boxes.forEach(function (box) {
+          side = Math.max(side, Math.min(box.w * 1280, box.h * 720));
+        });
+        var radius = Math.round(clamp(side / 2.5, 10, 48));
+        return '<div class="blur" style="backdrop-filter:blur(' + radius + "px);-webkit-backdrop-filter:blur(" + radius + "px);" + motion + '"></div>';
+      })
+      .join("");
+
+    var spacer = function (length, inner, className) {
+      return '<ef-timegroup mode="fixed" class="' + (className || "slot") + '" duration="' + length + 'ms">' + (inner || "") + "</ef-timegroup>";
+    };
+    // The running time of the recording, one group per second, in a sequence
+    // so each second replaces the last.
+    var ticks = [];
+    for (var t = clipStart; t < clipEnd; ) {
+      var next = t < footageEnd ? Math.min(footageEnd, (Math.floor(t / 1000) + 1) * 1000) : clipEnd;
+      ticks.push(spacer(next - t, '<div class="clock">' + clock(Math.min(t, total), false) + " / " + clock(total, false) + "</div>"));
+      t = next;
+    }
+    // A recording shorter than the clip ends on its held last frame with the
+    // coaching points as an end card.
+    var coaching = (Array.isArray(event.coaching) ? event.coaching : []).slice(0, 2);
+    var endCard =
+      '<div class="held"></div><div class="endcard"><div class="eyebrow">Coaching recap</div>' +
+      coaching
+        .map(function (point, index) {
+          return '<div class="recap"><span>' + (index + 1) + "</span>" + escape(point) + "</div>";
+        })
+        .join("") +
+      "</div>";
+    var phases = [
+      [markStart - clipStart, "Lead-up", "phase", ""],
+      [markEnd - markStart, "Event", "phase phase-event", ""],
+      [footageEnd - markEnd, "After", "phase", ""],
+      [clipEnd - footageEnd, "End of recording", "phase", endCard],
+    ]
+      .filter(function (phase) {
+        return phase[0] > 0;
+      })
+      .map(function (phase) {
+        return spacer(phase[0], phase[3] + '<div class="' + phase[2] + '">' + phase[1] + "</div>");
+      });
+    var frame = animated([{ t: clipStart, x: 0, y: 0, w: 1, h: 1 }], markStart, Math.max(markEnd, markStart + 400));
+
+    var credits = {
+      4608285: "Video by K from Pexels",
+      5382495: "Video by K from Pexels",
+      15270404: "Video by Foster from Pexels",
+      5834295: "Video by Tim Samuel from Pexels",
+      3602481: "Video by Sher Lyn . from Pexels",
+      20589891: "Video by Nothing Ahead from Pexels",
+      9265063: "Video by Gentayangan from Pexels",
+    };
+    var filename = String(source.filename || "");
+    var pexelsId = (filename.match(/^(\d+)-/) || [])[1];
+    var credit = (pexelsId && credits[pexelsId]) || "Pexels";
+    var count = (steps.events && steps.events.metadata && steps.events.metadata.events) || [];
+    var position = "Safety event " + (whole(data.index, 0) + 1) + " of " + Math.max(count.length || 1, whole(data.index, 0) + 1);
+    var speed = String(event.visible_speed || "").trim();
+    var privacy = [];
+    if (blurred.plate) privacy.push(blurred.plate + (blurred.plate === 1 ? " number plate" : " number plates"));
+    if (blurred.face) privacy.push(blurred.face + (blurred.face === 1 ? " face" : " faces"));
+    var privacyText = privacy.length
+      ? privacy.join(" and ") + " blurred, " + clock(blurred.from, true) + "–" + clock(blurred.until, true)
+      : "No readable plates or faces of others";
+    var windowWidth = Math.max(0.8, pct(markEnd) - pct(markStart));
+
+    document.write(
+      "<style>" +
+        ".root{position:relative;display:block;width:" + W + "px;height:" + H + "px;overflow:hidden;background:#0b0f15;color:#e8edf4;font-family:'Noto Sans','DejaVu Sans',Arial,sans-serif}" +
+        ".video{position:absolute;left:48px;top:48px;width:1280px;height:720px;overflow:hidden;border-radius:14px;background:#000}" +
+        ".video ef-video{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover}" +
+        ".blur{position:absolute;visibility:hidden;border-radius:6px;background:rgba(60,64,72,0.25)}" +
+        ".subject{position:absolute;visibility:hidden;border:4px solid " + accent + ";border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,0.45)}" +
+        ".subject-tag{position:absolute;left:-4px;bottom:100%;margin-bottom:6px;padding:4px 12px;border-radius:8px;background:" + accent + ";color:#111;font-size:22px;font-weight:800;white-space:nowrap;text-transform:uppercase;letter-spacing:0.5px}" +
+        ".frame{position:absolute;visibility:hidden;box-sizing:border-box;border:6px solid " + accent + ";border-radius:14px}" +
+        ".layer{position:absolute;left:0;top:0;width:1280px;height:720px}" +
+        ".slot{position:absolute;left:0;top:0;width:1280px;height:720px}" +
+        ".clock{position:absolute;left:24px;top:22px;padding:8px 16px;border-radius:10px;background:rgba(8,10,14,0.72);color:#fff;font-size:26px;font-weight:700;letter-spacing:0.5px}" +
+        ".phase{position:absolute;right:24px;top:22px;padding:8px 18px;border-radius:10px;background:rgba(8,10,14,0.72);color:#cbd5e1;font-size:24px;font-weight:800;letter-spacing:2px;text-transform:uppercase}" +
+        ".phase-event{background:" + accent + ";color:#111}" +
+        ".timeline{position:absolute;left:48px;top:796px;width:1280px}" +
+        ".bar{position:relative;height:12px;border-radius:6px;background:#273142}" +
+        ".window{position:absolute;top:0;height:12px;border-radius:6px;background:" + accent + "}" +
+        ".hold{position:absolute;top:0;height:12px;border-radius:0 6px 6px 0;background:repeating-linear-gradient(135deg,#3a4558 0,#3a4558 6px,#273142 6px,#273142 12px)}" +
+        ".held{position:absolute;left:0;top:0;width:1280px;height:720px;background:rgba(5,8,12,0.55);animation:fade 300ms ease-out 0ms 1 normal both}" +
+        ".endcard{position:absolute;left:190px;top:150px;width:900px;box-sizing:border-box;padding:34px 40px 18px;border-radius:16px;background:rgba(11,15,21,0.9);border-left:8px solid " + accent + ";box-shadow:0 24px 60px rgba(0,0,0,0.5);animation:rise 400ms cubic-bezier(.2,.8,.2,1) 0ms 1 normal both}" +
+        ".recap{position:relative;margin:18px 0 16px;padding-left:58px;font-size:32px;line-height:1.3;font-weight:600;color:#fff}" +
+        ".recap span{position:absolute;left:0;top:2px;width:38px;height:38px;border-radius:19px;background:" + accent + ";color:#111;font-size:22px;font-weight:800;line-height:38px;text-align:center}" +
+        "@keyframes fade{0%{opacity:0}100%{opacity:1}}" +
+        "@keyframes rise{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:translateY(0)}}" +
+        ".playhead{position:absolute;top:-8px;width:4px;height:28px;margin-left:-2px;border-radius:2px;background:#fff;animation:play " + duration + "ms linear 0ms 1 normal both}" +
+        ".ticks{position:relative;height:30px;margin-top:10px;color:#8a97ab;font-size:20px;font-weight:600}" +
+        ".ticks span{position:absolute;top:0;white-space:nowrap}" +
+        ".story{position:absolute;left:48px;top:878px;width:1280px}" +
+        ".eyebrow{color:#8a97ab;font-size:18px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase}" +
+        ".narrative{margin-top:10px;font-size:31px;line-height:1.36;font-weight:500;color:#f1f5f9}" +
+        ".panel{position:absolute;left:1376px;top:48px;width:496px;height:984px}" +
+        ".label{margin-top:14px;font-size:44px;line-height:1.14;font-weight:800;letter-spacing:-0.5px;color:#fff}" +
+        ".chips{margin-top:20px}" +
+        ".sev{display:inline-block;padding:6px 16px;border-radius:999px;background:" + accent + ";color:#111;font-size:20px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}" +
+        ".kind{display:inline-block;margin-left:10px;padding:5px 15px;border:1px solid #3a4558;border-radius:999px;color:#cbd5e1;font-size:20px;font-weight:600}" +
+        ".when{margin-top:20px;font-size:24px;color:#cbd5e1}" +
+        ".when b{color:#fff}" +
+        ".rule{margin:30px 0 26px;height:1px;background:#273142}" +
+        ".coach{margin:14px 0 0;padding:0;list-style:none}" +
+        ".coach li{position:relative;margin-bottom:18px;padding:16px 18px 16px 62px;border-radius:12px;background:#151c28;font-size:25px;line-height:1.34;color:#f1f5f9}" +
+        ".coach li span{position:absolute;left:18px;top:15px;width:30px;height:30px;border-radius:15px;background:" + accent + ";color:#111;font-size:18px;font-weight:800;line-height:30px;text-align:center}" +
+        ".facts{position:absolute;left:0;bottom:44px;width:496px}" +
+        ".fact{display:flex;padding:9px 0;border-top:1px solid #1e2734;font-size:19px;color:#cbd5e1}" +
+        ".fact i{flex:0 0 112px;font-style:normal;color:#8a97ab;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:16px;line-height:26px}" +
+        ".credit{position:absolute;left:0;bottom:0;color:#6b778a;font-size:16px}" +
+        "@keyframes play{0%{left:0%}100%{left:100%}}" +
+        keyframes.join("") +
+      "</style>" +
+      '<ef-timegroup mode="fixed" duration="' + duration + 'ms" class="root">' +
+        '<div class="video">' +
+          '<ef-video file-id="' + escape(source.file_id) + '" sourcein="' + clipStart + 'ms" sourceout="' + footageEnd + 'ms"></ef-video>' +
+          blurHtml +
+          subjectHtml +
+          (frame ? '<div class="frame" style="' + frame + '"></div>' : "") +
+          '<ef-timegroup mode="sequence" class="layer">' + phases.join("") + "</ef-timegroup>" +
+          '<ef-timegroup mode="sequence" class="layer">' + ticks.join("") + "</ef-timegroup>" +
+        "</div>" +
+        '<div class="timeline">' +
+          '<div class="bar"><div class="window" style="left:' + num(pct(markStart)) + "%;width:" + num(windowWidth) + '%"></div>' +
+            (footageEnd < clipEnd ? '<div class="hold" style="left:' + num(pct(footageEnd)) + "%;width:" + num(100 - pct(footageEnd)) + '%"></div>' : "") +
+            '<div class="playhead"></div></div>' +
+          '<div class="ticks">' +
+            '<span style="left:0">' + clock(clipStart, true) + "</span>" +
+            '<span style="left:' + num(clamp(pct(markStart), 12, 62)) + '%;color:' + accent + '">Event ' + clock(markStart, true) + "–" + clock(markEnd, true) + "</span>" +
+            '<span style="right:0">' + (footageEnd < clipEnd ? "Recording ends " + clock(footageEnd, true) : clock(clipEnd, true)) + "</span>" +
+          "</div>" +
+        "</div>" +
+        '<div class="story"><div class="eyebrow">What happened</div><div class="narrative">' + escape(event.text) + "</div></div>" +
+        '<div class="panel">' +
+          '<div class="eyebrow">' + escape(position) + "</div>" +
+          '<div class="label">' + escape(event.label || kinds[event.kind] || "Safety event") + "</div>" +
+          '<div class="chips"><span class="sev">' + severity + " severity</span>" +
+            (kinds[event.kind] ? '<span class="kind">' + kinds[event.kind] + "</span>" : "") + "</div>" +
+          '<div class="when">At <b>' + clock(eventStart, true) + "–" + clock(eventEnd, true) + "</b> of the recording</div>" +
+          '<div class="rule"></div>' +
+          '<div class="eyebrow">Coaching</div>' +
+          '<ol class="coach">' +
+            coaching.map(function (point, index) {
+              return "<li><span>" + (index + 1) + "</span>" + escape(point) + "</li>";
+            }).join("") +
+          "</ol>" +
+          '<div class="facts">' +
+            '<div class="fact"><i>Speed</i><div>' + (speed ? escape(speed) + " (shown in footage)" : "Not shown in footage; no telemetry attached") + "</div></div>" +
+            '<div class="fact"><i>Privacy</i><div>' + privacyText + "</div></div>" +
+            '<div class="fact"><i>Recording</i><div>' + escape(filename || "Input video") + "</div></div>" +
+          "</div>" +
+          '<div class="credit">Footage: ' + escape(credit) + "</div>" +
+        "</div>" +
+      "</ef-timegroup>"
+    );
+  })();
+</script>

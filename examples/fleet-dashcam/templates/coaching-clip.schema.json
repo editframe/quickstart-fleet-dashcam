@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "description": "One safety event and its coaching clip; times are in source milliseconds.",
+  "properties": {
+    "name": { "type": "string" },
+    "kind": { "type": "string" },
+    "label": { "type": "string" },
+    "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+    "start_ms": { "type": "integer", "minimum": 0 },
+    "end_ms": { "type": "integer", "minimum": 0 },
+    "clip_start_ms": { "type": "integer", "minimum": 0 },
+    "duration_ms": { "type": "integer", "minimum": 1000, "maximum": 20000 },
+    "text": { "type": "string", "description": "The narrative." },
+    "coaching": { "type": "array", "maxItems": 2, "items": { "type": "string" } },
+    "subject": { "type": "string" },
+    "visible_speed": { "type": "string" }
+  },
+  "required": ["label", "severity", "start_ms", "end_ms", "clip_start_ms", "duration_ms", "text", "coaching"]
+}

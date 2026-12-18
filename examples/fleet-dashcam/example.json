@@ -1,0 +1,7 @@
+{
+  "name": "example-fleet-dashcam",
+  "items": ["pexels-video-9265063", "pexels-video-5382495"],
+  "review": "approve",
+  "max_in_flight": 2,
+  "deliverable_outputs": ["events"]
+}

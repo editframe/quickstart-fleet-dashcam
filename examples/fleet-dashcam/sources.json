@@ -1,0 +1,260 @@
+{
+  "use_case": "fleet-dashcam",
+  "title": "Fleet dashcam triage",
+  "notes": "Pexels dashcam and windshield clips (highway, night, city with pedestrians) and CC0 dashcam recordings from Wikimedia Commons. No near-miss or collision footage with cleared rights was found: Commons' collision videos rely on the PD-automated rationale (machine-recorded footage taken from social media) rather than a rights holder's release, so they are excluded.",
+  "items": [
+    {
+      "id": "pexels-video-4608285",
+      "title": "Vehicle On Highway With Dash Cam",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/vehicle-on-highway-with-dash-cam-4608285/",
+      "download_url": "https://videos.pexels.com/video-files/4608285/4608285-hd_1920_1080_24fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/vehicle-on-highway-with-dash-cam-4608285/",
+      "attribution": "Video by K from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "f081562c03cad6d26af3e2f442097f5053aba1be8328e3af3c15c1f28de2173b",
+      "bytes": 22068641,
+      "duration_ms": 29760,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "highway",
+        "light": "day"
+      }
+    },
+    {
+      "id": "pexels-video-5382495",
+      "title": "Cars Traveling on Expressway",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/cars-traveling-on-expressway-5382495/",
+      "download_url": "https://videos.pexels.com/video-files/5382495/5382495-hd_1920_1080_24fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/cars-traveling-on-expressway-5382495/",
+      "attribution": "Video by K from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "348ce5c5908d35e12585cf556911574c90f16c4949dc3de98e0ed0617553a7e5",
+      "bytes": 24959641,
+      "duration_ms": 34090,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "expressway",
+        "light": "day"
+      }
+    },
+    {
+      "id": "pexels-video-15270404",
+      "title": "Driving on a Highway at Night",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/driving-on-a-highway-at-night-15270404/",
+      "download_url": "https://videos.pexels.com/video-files/15270404/15270404-hd_1920_1080_60fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/driving-on-a-highway-at-night-15270404/",
+      "attribution": "Video by Foster from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "65ef2dcabfb92cd60e058e51143b5738611c454a76ae4627e40fd63d2c0c3c45",
+      "bytes": 11695643,
+      "duration_ms": 26410,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "highway",
+        "light": "night"
+      }
+    },
+    {
+      "id": "pexels-video-5834295",
+      "title": "View of City Traffic from a Car Windshield",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/view-of-city-traffic-from-a-car-windshield-5834295/",
+      "download_url": "https://videos.pexels.com/video-files/5834295/5834295-hd_1920_1080_24fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/view-of-city-traffic-from-a-car-windshield-5834295/",
+      "attribution": "Video by Tim Samuel from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "db1ef7abf5f8457edee51d3be6694aeb5d2c0d06a2b4c532c222b27a74907866",
+      "bytes": 9011081,
+      "duration_ms": 12032,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "city",
+        "light": "day"
+      }
+    },
+    {
+      "id": "pexels-video-3602481",
+      "title": "Traffic Footage Taken From The Inside Of A Motor Vehicle",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/traffic-footage-taken-from-the-inside-of-a-motor-vehicle-3602481/",
+      "download_url": "https://videos.pexels.com/video-files/3602481/3602481-hd_1920_1080_30fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/traffic-footage-taken-from-the-inside-of-a-motor-vehicle-3602481/",
+      "attribution": "Video by Sher Lyn . from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "95505feee74dacf090a4fe91db40f4b5de6456721ff62971dcb1fcceb47532bc",
+      "bytes": 11782574,
+      "duration_ms": 17033,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "city intersection",
+        "light": "day"
+      }
+    },
+    {
+      "id": "pexels-video-20589891",
+      "title": "A man driving a car on a highway",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/a-man-driving-a-car-on-a-highway-20589891/",
+      "download_url": "https://videos.pexels.com/video-files/20589891/20589891-hd_1920_1080_60fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/a-man-driving-a-car-on-a-highway-20589891/",
+      "attribution": "Video by Nothing Ahead from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "270b0dfd947032eb7a5c40f97c5b85bb359b80a1ec3a07e68bf0daa07fe9e0ec",
+      "bytes": 6075315,
+      "duration_ms": 22080,
+      "width": 1280,
+      "height": 720,
+      "labels": {
+        "road": "highway",
+        "light": "day",
+        "camera": "in-cab, behind the dashboard"
+      }
+    },
+    {
+      "id": "pexels-video-9265063",
+      "title": "Dashcam View of a Road",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/dashcam-view-of-a-road-9265063/",
+      "download_url": "https://videos.pexels.com/video-files/9265063/9265063-hd_1920_1080_30fps.mp4",
+      "licence": {
+        "id": "Pexels-License",
+        "url": "https://www.pexels.com/license/"
+      },
+      "licence_evidence_url": "https://www.pexels.com/video/dashcam-view-of-a-road-9265063/",
+      "attribution": "Video by Gentayangan from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "42841bc96a3e619e34da3613c28f4b39153c47e28050bae8081121ec8a24df9f",
+      "bytes": 5542117,
+      "duration_ms": 8468,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "city",
+        "light": "day",
+        "motorcycles": true
+      }
+    },
+    {
+      "id": "commons-dashcam-recording-urban",
+      "title": "Dashcam test recording, urban, daylight (PowerUCC Panorama 2, 140°)",
+      "kind": "video",
+      "page_url": "https://commons.wikimedia.org/wiki/File:Dashcam_Recording_(urban).ogv",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Dashcam_Recording_%28urban%29.ogv",
+      "licence": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "licence_evidence_url": "https://commons.wikimedia.org/wiki/File:Dashcam_Recording_(urban).ogv",
+      "attribution": "\"Dashcam Recording (urban)\" by Fernost, CC0 1.0, via Wikimedia Commons",
+      "notices": [
+        "CC0 1.0 public-domain dedication: no conditions; credit is given as a courtesy.",
+        "CC0 does not clear the privacy or publicity rights of identifiable people, or trademarks such as vehicle badges and number plates; redact or avoid featuring them."
+      ],
+      "sha256": "adc81709b01e3028cffe69039d300ddc74edb385a8afb66b982dd067a7ca4363",
+      "bytes": 99415326,
+      "duration_ms": 120047,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "city",
+        "light": "day",
+        "camera": "140° dashcam"
+      },
+      "notes": "Starts inside a parking garage. The same author's \"Dashcam recording example - Panorama II BlackBox Dashcam daylight\" is this recording at 720p, so it is not listed."
+    },
+    {
+      "id": "commons-wonju-road-driving-2020",
+      "title": "Road driving in Wonju, South Korea (April 16, 2020)",
+      "kind": "video",
+      "page_url": "https://commons.wikimedia.org/wiki/File:2020-04-16_%EC%9B%90%EC%A3%BC%EC%8B%9C_%EB%8F%84%EB%A1%9C%EC%A3%BC%ED%96%89.webm",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/2020-04-16_%EC%9B%90%EC%A3%BC%EC%8B%9C_%EB%8F%84%EB%A1%9C%EC%A3%BC%ED%96%89.webm",
+      "licence": {
+        "id": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "licence_evidence_url": "https://commons.wikimedia.org/wiki/File:2020-04-16_%EC%9B%90%EC%A3%BC%EC%8B%9C_%EB%8F%84%EB%A1%9C%EC%A3%BC%ED%96%89.webm",
+      "attribution": "\"2020-04-16 원주시 도로주행\" by Choi Kwang-mo, CC0 1.0, via Wikimedia Commons",
+      "notices": [
+        "CC0 1.0 public-domain dedication: no conditions; credit is given as a courtesy.",
+        "CC0 does not clear the privacy or publicity rights of identifiable people, or trademarks such as vehicle badges and number plates; redact or avoid featuring them."
+      ],
+      "sha256": "b4db87354dacb055f84b701048ecf0829678bb95f53197f9a5055ff54d0fe4ff",
+      "bytes": 254473836,
+      "duration_ms": 182400,
+      "width": 1920,
+      "height": 1080,
+      "labels": {
+        "road": "city and arterial",
+        "light": "day",
+        "country": "KR"
+      }
+    }
+  ]
+}
