@@ -7,7 +7,7 @@ This pipeline sends a fleet's dashcam recordings through the triage a safety man
 The example ran on two recordings: a highway drive with no events and a city drive with one. [Explore the example](https://editframe.com/factory/examples/fleet-dashcam) to see the input, workflow, and outputs together.
 
 > [!NOTE]
-> The `events` and `overlay` steps are `llm` steps. Editframe enables pipelines, and `llm` steps, for an organization after you [tell us about your footage](https://editframe.com/factory#contact).
+> The `events` and `overlay` steps are `llm` steps. See [model inputs and limits](https://editframe.com/docs/api/pipelines#step-types).
 
 ## What it produces
 

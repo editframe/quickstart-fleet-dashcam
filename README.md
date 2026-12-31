@@ -6,7 +6,7 @@ Triage dashcam recordings: Gemini finds safety events, a filter drops uneventful
 
 ## Quick start
 
-Use Node.js 24 and npm. You need an Editframe organization with [Pipelines and LLM steps enabled](https://editframe.com/factory#contact). Hosted processing can incur charges.
+Use Node.js 24 and npm. You need an Editframe organization. Hosted processing can incur charges.
 
 ```bash
 git clone https://github.com/editframe/quickstart-fleet-dashcam.git
